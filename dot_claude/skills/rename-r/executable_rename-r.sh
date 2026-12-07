@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# rename-r — rename this Claude session, its tmux session, and (via tmux
-# set-titles) the Ghostty tab, in one go. Run from inside Claude's own Bash tool.
+# rename-r — rename this Claude or Cursor session, its tmux session, and (via
+# tmux set-titles) the Ghostty tab, in one go. Run from inside the agent's own
+# shell tool.
 set -eu
 
 # macOS has no setsid command; perl's POSIX::setsid does the same job there.
@@ -22,8 +23,13 @@ tmux set-option -t "$sid" set-titles on
 tmux set-option -t "$sid" set-titles-string '#S'
 echo "tmux session + tab: $tname"
 
-# /rename is a built-in command, so type it into Claude's own pane once this
-# turn has finished. Detached so it outlives the tool call.
+agent=claude
+if [ -n "${CURSOR_CONVERSATION_ID:-}" ] && [ -z "${CLAUDE_CODE_SESSION_ID:-}" ]; then
+  agent=cursor
+fi
+
+# /rename is a built-in command in both Claude and Cursor, so type it into this
+# pane once this turn has finished. Detached so it outlives the tool call.
 pane="$TMUX_PANE"
 RENAME_NAME="$name" RENAME_PANE="$pane" setsid bash -c '
   sleep "${RENAME_R_DELAY:-3}"
@@ -31,4 +37,4 @@ RENAME_NAME="$name" RENAME_PANE="$pane" setsid bash -c '
   sleep 0.5
   tmux send-keys -t "$RENAME_PANE" Enter
 ' >/dev/null 2>&1 < /dev/null &
-echo "claude session: /rename queued for ${RENAME_R_DELAY:-3}s from now"
+echo "$agent session: /rename queued for ${RENAME_R_DELAY:-3}s from now"
